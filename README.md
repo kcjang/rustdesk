@@ -1,6 +1,6 @@
 > [!IMPORTANT]
 > **Modified version of RustDesk 1.5.5, maintained by Halos Co., Ltd. since 2026-12-22. Not an official RustDesk release.**
-> Changes: default ID/relay server and public key (`rdp.halos.co.kr`), upstream update check disabled, Windows-only build workflow.
+> Changes: default ID/relay server and public key (`rdp.halos.co.kr`), upstream update check disabled, Windows and macOS build workflows.
 > See the commits on the `halos-1.5.5` branch. Original project: https://github.com/rustdesk/rustdesk (AGPL-3.0).
 
 <p align="center">
