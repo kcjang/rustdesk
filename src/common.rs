@@ -1066,8 +1066,11 @@ pub fn is_modifier(evt: &KeyEvent) -> bool {
     }
 }
 
+// Halos build: never offer or install upstream releases.
+const HALOS_BUILD: bool = true;
+
 pub fn check_software_update() {
-    if is_custom_client() {
+    if HALOS_BUILD || is_custom_client() {
         return;
     }
     let opt = LocalConfig::get_option(keys::OPTION_ENABLE_CHECK_UPDATE);
@@ -1186,6 +1189,10 @@ fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
 // Because the url is always `https://api.rustdesk.com/version/latest`.
 #[tokio::main(flavor = "current_thread")]
 pub async fn do_check_software_update() -> hbb_common::ResultType<()> {
+    // Halos build: an upstream release would replace this client and drop its server settings.
+    if HALOS_BUILD {
+        return Ok(());
+    }
     let (request, url) =
         hbb_common::version_check_request(hbb_common::VER_TYPE_RUSTDESK_CLIENT.to_string());
     let proxy_conf = Config::get_socks();
@@ -2181,7 +2188,7 @@ pub async fn get_key(sync: bool) -> String {
         options.remove("key").unwrap_or_default()
     };
     if key.is_empty() {
-        key = config::RS_PUB_KEY.to_owned();
+        key = HALOS_RS_PUB_KEY.to_owned();
     }
     key
 }
@@ -2515,7 +2522,12 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+// Halos build: server and public key used when the user has not configured their own.
+pub const HALOS_RENDEZVOUS_SERVER: &str = "rdp.halos.co.kr";
+pub const HALOS_RS_PUB_KEY: &str = "lkXAw6ukDERqQvSEmqnfjXwrD7koif7p70nnxKhF8w0=";
+
 pub fn load_custom_client() {
+    *config::PROD_RENDEZVOUS_SERVER.write().unwrap() = HALOS_RENDEZVOUS_SERVER.to_owned();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
