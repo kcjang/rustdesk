@@ -1,0 +1,48 @@
+# Halos build: the self-extracting packer with an empty payload. The signed files are
+# added afterwards as the RDPKG resource (see libs/portable/src/bin_reader.rs).
+name: Halos packer template
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "packer-*"
+
+permissions:
+  contents: read
+
+jobs:
+  packer:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: "1.75"
+          targets: x86_64-pc-windows-msvc
+
+      - name: Build packer
+        shell: bash
+        run: |
+          sed -i '/dpiAware/d' res/manifest.xml
+          cd libs/portable
+          printf 'rustdeskrustdesk.\\rustdesk.exe' > data.bin
+          echo "timestamp = $(date +%s)000" > app_metadata.toml
+          cargo build --locked --release
+          cd ../..
+          mkdir -p out
+          find . -path '*/release/rustdesk-portable-packer.exe' -not -path './out/*' -exec cp {} out/packer-template.exe \;
+          ls -l out; sha256sum out/*
+
+      - name: Upload packer
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: halos-packer-template
+          path: out
+          if-no-files-found: error
